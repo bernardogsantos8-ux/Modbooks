@@ -1,5 +1,6 @@
 {
   "item.custombook.custom_book": "Custom Book",
   "custombook.counter": "%s–%s of %s",
-  "custombook.counter.single": "%s of %s"
+  "custombook.counter.single": "%s of %s",
+  "custombook.tooltip.edit": "Shift + right click: edit"
 }

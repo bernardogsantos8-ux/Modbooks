@@ -2,6 +2,7 @@ package com.example.custombook.client.screen;
 
 import com.example.custombook.book.BookData;
 import com.example.custombook.book.BookPage;
+import com.example.custombook.client.ImageManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /**
- * Livro de página dupla desenhado 100% por código (sem PNG).
+ * Livro de página dupla desenhado 100% por código (sem PNG de fundo).
  * Dimensões em pixels de GUI: cada página 146 x (até 180); livro aberto = 292 x 180.
  */
 public class CustomBookScreen extends Screen {
@@ -24,23 +25,31 @@ public class CustomBookScreen extends Screen {
     private static final int PADDING = 12;
     private static final int ARROW_W = 10, ARROW_H = 14, ARROW_MARGIN = 8;
 
-    // Cores (ARGB)
+    // Cores fixas (ARGB)
     private static final int GOLD_DARK = 0xFF8A6A12;
     private static final int GOLD = 0xFFC9A227;
     private static final int GOLD_LIGHT = 0xFFF2D36B;
-    private static final int PARCHMENT = 0xFFF1E3C0;
-    private static final int INK = 0xFF3B2A14;
-    private static final int NUMBER = 0xFF6B4E1A;
     private static final int TITLE = 0xFFFFD700;
     private static final int SPINE_RGB = 0x3B2506;
 
     private final BookData book;
+    private final Screen parent;      // se não for null, volta para ele ao fechar (usado no preview do editor)
+    private final int pageColor;      // cor do pergaminho
+    private final int inkColor;       // cor do texto
+
     private int spread = 0; // 0 = páginas 1-2, 1 = páginas 3-4...
     private int left, top, pageH;
 
     public CustomBookScreen(BookData book) {
+        this(book, null);
+    }
+
+    public CustomBookScreen(BookData book, Screen parent) {
         super(Component.literal(book.title()));
         this.book = book;
+        this.parent = parent;
+        this.pageColor = 0xFF000000 | book.pageColor();
+        this.inkColor = 0xFF000000 | book.textColor();
     }
 
     private int totalPages() { return book.pages().size(); }
@@ -97,7 +106,7 @@ public class CustomBookScreen extends Screen {
         // Moldura dourada (3 camadas) + pergaminho, cantos externos chanfrados
         layer(g, x, isLeft, 0, 4, GOLD_DARK);
         layer(g, x, isLeft, 1, 3, GOLD);
-        layer(g, x, isLeft, 3, 2, PARCHMENT);
+        layer(g, x, isLeft, 3, 2, pageColor);
 
         // Sombra interna na dobra central
         int shadowW = 18;
@@ -115,6 +124,7 @@ public class CustomBookScreen extends Screen {
         int tx = x + PADDING;
         int maxW = PAGE_W - PADDING * 2;
         int y = top + 10;
+        int limit = top + pageH - 18;
 
         // Emblema com algarismo romano
         if (!page.roman().isBlank()) {
@@ -122,33 +132,55 @@ public class CustomBookScreen extends Screen {
             y += 28;
         }
 
-        // Subtítulo em negrito
+        // Subtítulo em negrito ("&" vira código de formatação do Minecraft)
         if (!page.subtitle().isBlank()) {
             List<FormattedCharSequence> lines = this.font.split(
-                    Component.literal(page.subtitle()).withStyle(ChatFormatting.BOLD), maxW);
+                    Component.literal(fmt(page.subtitle())).withStyle(ChatFormatting.BOLD), maxW);
             for (FormattedCharSequence line : lines) {
-                g.drawString(this.font, line, cx - this.font.width(line) / 2, y, INK, false);
+                g.drawString(this.font, line, cx - this.font.width(line) / 2, y, inkColor, false);
                 y += 10;
             }
             g.fill(cx - 22, y + 1, cx + 22, y + 2, GOLD);
             y += 8;
         }
 
+        // Imagem (arquivo .png da pasta custombook_images)
+        if (!page.image().isBlank()) {
+            ImageManager.Img img = ImageManager.get(page.image());
+            if (img != null) {
+                int maxH = Math.max(24, (limit - y) * 3 / 5);
+                float scale = Math.min(maxW / (float) img.width(), maxH / (float) img.height());
+                int dw = Math.max(1, Math.round(img.width() * scale));
+                int dh = Math.max(1, Math.round(img.height() * scale));
+                int ix = cx - dw / 2;
+                g.fill(ix - 1, y - 1, ix + dw + 1, y + dh + 1, GOLD_DARK);
+                g.blit(img.location(), ix, y, dw, dh, 0f, 0f, img.width(), img.height(), img.width(), img.height());
+                y += dh + 6;
+            } else {
+                g.drawString(this.font, "[imagem n\u00e3o encontrada]", tx, y, 0xFF9A3B2E, false);
+                y += 11;
+            }
+        }
+
         // Texto corrido (alinhado à esquerda, com quebra automática; "\n" = novo parágrafo)
-        int limit = top + pageH - 18;
         outer:
         for (String paragraph : page.text().split("\n", -1)) {
             if (paragraph.isEmpty()) { y += 5; continue; }
-            for (FormattedCharSequence line : this.font.split(Component.literal(paragraph), maxW)) {
+            for (FormattedCharSequence line : this.font.split(Component.literal(fmt(paragraph)), maxW)) {
                 if (y + 9 > limit) break outer;
-                g.drawString(this.font, line, tx, y, INK, false);
+                g.drawString(this.font, line, tx, y, inkColor, false);
                 y += 9;
             }
         }
 
         // Número da página (centro inferior)
         String number = String.valueOf(index + 1);
-        g.drawString(this.font, number, cx - this.font.width(number) / 2, top + pageH - 14, NUMBER, false);
+        g.drawString(this.font, number, cx - this.font.width(number) / 2, top + pageH - 14, inkColor, false);
+    }
+
+    /** Troca "&" por "§" para permitir cores e estilos (&6 dourado, &l negrito, &o itálico...). */
+    private static String fmt(String s) {
+        return s.replace('&', '\u00A7');
     }
 
     /** Desenha uma camada retangular com cantos externos chanfrados; o lado da dobra fica reto. */
@@ -177,7 +209,7 @@ public class CustomBookScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(cx, cy, 0);
         g.pose().scale(s, s, 1f);
-        g.drawString(this.font, roman, -w / 2, -4, NUMBER, false);
+        g.drawString(this.font, roman, -w / 2, -4, 0xFF6B4E1A, false);
         g.pose().popPose();
     }
 
@@ -248,6 +280,20 @@ public class CustomBookScreen extends Screen {
             this.onClose(); return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void onClose() {
+        if (parent != null && this.minecraft != null) {
+            this.minecraft.setScreen(parent);
+        } else {
+            super.onClose();
+        }
+    }
+
+    @Override
+    public void removed() {
+        ImageManager.clearCache();
     }
 
     @Override

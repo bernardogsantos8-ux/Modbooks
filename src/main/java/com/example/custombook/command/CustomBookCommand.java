@@ -3,6 +3,7 @@ package com.example.custombook.command;
 import com.example.custombook.CustomBookMod;
 import com.example.custombook.book.BookData;
 import com.example.custombook.book.BookManager;
+import com.example.custombook.book.BookStorage;
 import com.example.custombook.item.CustomBookItem;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -23,6 +24,7 @@ public final class CustomBookCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("custombook")
                 .requires(src -> src.hasPermission(2))
+                // /custombook give <jogador> <id>  → livro fixo vindo de um Data Pack
                 .then(Commands.literal("give")
                         .then(Commands.argument("jogador", EntityArgument.player())
                                 .then(Commands.argument("id_do_livro", StringArgumentType.word())
@@ -31,7 +33,12 @@ public final class CustomBookCommand {
                                         .executes(ctx -> give(
                                                 ctx.getSource(),
                                                 EntityArgument.getPlayer(ctx, "jogador"),
-                                                StringArgumentType.getString(ctx, "id_do_livro")))))));
+                                                StringArgumentType.getString(ctx, "id_do_livro"))))))
+                // /custombook new [jogador]  → livro em branco, editável dentro do jogo
+                .then(Commands.literal("new")
+                        .executes(ctx -> giveBlank(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                        .then(Commands.argument("jogador", EntityArgument.player())
+                                .executes(ctx -> giveBlank(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"))))));
     }
 
     private static int give(CommandSourceStack source, ServerPlayer target, String bookId) throws CommandSyntaxException {
@@ -47,11 +54,22 @@ public final class CustomBookCommand {
         stack.setHoverName(Component.literal(book.title())
                 .withStyle(Style.EMPTY.withItalic(false).withColor(ChatFormatting.GOLD)));
 
-        if (!target.getInventory().add(stack)) {
-            target.drop(stack, false);
-        }
+        hand(target, stack);
         source.sendSuccess(() -> Component.literal("Livro \"" + book.title() + "\" entregue a "
                 + target.getName().getString()), true);
         return 1;
+    }
+
+    private static int giveBlank(CommandSourceStack source, ServerPlayer target) {
+        hand(target, BookStorage.createBlank());
+        source.sendSuccess(() -> Component.literal("Livro em branco entregue a "
+                + target.getName().getString() + ". Shift + botão direito para editar."), true);
+        return 1;
+    }
+
+    private static void hand(ServerPlayer target, ItemStack stack) {
+        if (!target.getInventory().add(stack)) {
+            target.drop(stack, false);
+        }
     }
 }

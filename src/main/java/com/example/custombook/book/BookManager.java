@@ -13,10 +13,9 @@ import net.minecraft.util.profiling.ProfilerFiller;
 
 import java.util.*;
 
-/** Lê data/&lt;ns&gt;/custombooks/*.json a cada (re)carregamento do Data Pack. */
+/** Lê data/&lt;ns&gt;/custombooks/*.json (livros fixos vindos de Data Packs). */
 public class BookManager extends SimpleJsonResourceReloadListener {
     public static final BookManager INSTANCE = new BookManager();
-    private static final int DEFAULT_COVER = 0x8B1A1A;
 
     private volatile Map<String, BookData> books = Map.of();
 
@@ -37,7 +36,9 @@ public class BookManager extends SimpleJsonResourceReloadListener {
 
                 String id = GsonHelper.getAsString(root, "id", fileName);
                 String title = GsonHelper.getAsString(root, "titulo_geral", id);
-                int cover = parseColor(GsonHelper.getAsString(root, "cor_capa", ""));
+                int cover = parseColor(GsonHelper.getAsString(root, "cor_capa", ""), BookData.DEFAULT_COVER);
+                int page = parseColor(GsonHelper.getAsString(root, "cor_pergaminho", ""), BookData.DEFAULT_PAGE);
+                int text = parseColor(GsonHelper.getAsString(root, "cor_texto", ""), BookData.DEFAULT_TEXT);
 
                 List<BookPage> pages = new ArrayList<>();
                 JsonArray arr = GsonHelper.getAsJsonArray(root, "paginas", new JsonArray());
@@ -46,9 +47,10 @@ public class BookManager extends SimpleJsonResourceReloadListener {
                     pages.add(new BookPage(
                             GsonHelper.getAsString(p, "capitulo_romano", ""),
                             GsonHelper.getAsString(p, "subtitulo", ""),
-                            GsonHelper.getAsString(p, "texto", "")));
+                            GsonHelper.getAsString(p, "texto", ""),
+                            GsonHelper.getAsString(p, "imagem", "")));
                 }
-                loaded.put(id, new BookData(id, title, cover, List.copyOf(pages)));
+                loaded.put(id, new BookData(id, title, cover, page, text, List.copyOf(pages)));
             } catch (Exception e) {
                 CustomBookMod.LOGGER.error("Falha ao ler o livro {}", entry.getKey(), e);
             }
@@ -65,12 +67,12 @@ public class BookManager extends SimpleJsonResourceReloadListener {
         return books.keySet();
     }
 
-    private static int parseColor(String hex) {
-        if (hex == null || hex.isBlank()) return DEFAULT_COVER;
+    private static int parseColor(String hex, int fallback) {
+        if (hex == null || hex.isBlank()) return fallback;
         try {
             return Integer.parseInt(hex.replace("#", "").trim(), 16) & 0xFFFFFF;
         } catch (NumberFormatException e) {
-            return DEFAULT_COVER;
+            return fallback;
         }
     }
 }
