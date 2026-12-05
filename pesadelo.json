@@ -1,0 +1,28 @@
+{
+  "id": "pesadelo",
+  "titulo_geral": "Registros do Pesadelo",
+  "tema": {
+    "cor_capa": "#3A0B0B",
+    "cor_detalhe_capa": "#C9A227",
+    "cor_pagina": "#241214",
+    "cor_texto": "#E6D3B3",
+    "cor_titulo": "#D4AF37",
+    "cor_subtitulo": "#D9453A",
+    "cor_borda": "#7A1818",
+    "cor_detalhes": "#C9A227",
+    "cor_navegacao": "#C9A227",
+    "cor_numeracao": "#A88A3C"
+  },
+  "paginas": [
+    {
+      "capitulo_romano": "I",
+      "subtitulo": "Primeira Noite",
+      "texto": "Os sonhos começaram numa noite sem lua. Primeiro, apenas um sussurro atrás da porta. Depois, passos no corredor onde ninguém morava.\n\nAnotei tudo, porque a memória já não é confiável."
+    },
+    {
+      "capitulo_romano": "II",
+      "subtitulo": "O Corredor",
+      "texto": "O corredor é maior do que a casa. Cada porta que abro leva a outra versão do mesmo quarto, e em todas elas alguém acabou de sair."
+    }
+  ]
+}

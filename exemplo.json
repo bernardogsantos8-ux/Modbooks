@@ -1,0 +1,24 @@
+{
+  "id": "exemplo",
+  "titulo_geral": "Crônicas do Reino Esquecido",
+  "cor_capa": "#7A1F1F",
+  "cor_pergaminho": "#F1E3C0",
+  "cor_texto": "#3B2A14",
+  "paginas": [
+    {
+      "capitulo_romano": "I",
+      "subtitulo": "O Despertar",
+      "texto": "Naquela manhã, as montanhas do norte ainda guardavam o silêncio das eras. Poucos sabiam que, sob as raízes das árvores mais antigas, algo antigo e paciente começava a despertar.\n\nOs aldeões diziam que o vento trazia sussurros, mas ninguém ousava segui-los até a origem."
+    },
+    {
+      "capitulo_romano": "II",
+      "subtitulo": "A Estrada de Pedra",
+      "texto": "A estrada de pedra cortava o vale como uma cicatriz. Cada viajante que a atravessava deixava para trás um pouco de si: uma moeda, uma oração, um nome esquecido.\n\nAo cair da noite, as tochas ao longo do caminho se acendiam sozinhas, guiando os dignos e confundindo os demais."
+    },
+    {
+      "capitulo_romano": "III",
+      "subtitulo": "O Portão Selado",
+      "texto": "No fim da estrada erguia-se o Portão Selado, forjado em ouro escuro e coberto de runas. Dizia-se que apenas aquele que carregasse as três chaves poderia atravessá-lo.\n\nMas as chaves haviam sido espalhadas pelo mundo, e cada uma exigia um preço."
+    }
+  ]
+}
